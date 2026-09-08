@@ -38,7 +38,7 @@ class CaptureScreen extends StatelessWidget {
                   child: const StripedPlaceholder(dark: false),
                 ),
                 // Light wash so the glass controls on top stay legible.
-                Container(color: MirrorColors.paper.withOpacity(0.35)),
+                Container(color: MirrorColors.paper.withValues(alpha: 0.35)),
                 if (vm.phase == CapturePhase.framing)
                   _FramingOverlay(
                     vm: vm,
@@ -101,12 +101,12 @@ class _Glass extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: Container(
           decoration: BoxDecoration(
-            color: MirrorColors.paper.withOpacity(opacity),
+            color: MirrorColors.paper.withValues(alpha: opacity),
             borderRadius: borderRadius,
-            border: Border.all(color: Colors.white.withOpacity(0.75), width: 1.2),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.75), width: 1.2),
             boxShadow: [
-              BoxShadow(color: MirrorColors.ink.withOpacity(0.10), blurRadius: 22, offset: const Offset(0, 10)),
-              BoxShadow(color: Colors.white.withOpacity(0.65), blurRadius: 1, offset: const Offset(0, 1)),
+              BoxShadow(color: MirrorColors.ink.withValues(alpha: 0.10), blurRadius: 22, offset: const Offset(0, 10)),
+              BoxShadow(color: Colors.white.withValues(alpha: 0.65), blurRadius: 1, offset: const Offset(0, 1)),
             ],
           ),
           child: child,
@@ -153,9 +153,9 @@ class _FramingOverlay extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.85), width: 1.4),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.4),
                       boxShadow: [
-                        BoxShadow(color: MirrorColors.ink.withOpacity(0.06), blurRadius: 18, offset: const Offset(0, 6)),
+                        BoxShadow(color: MirrorColors.ink.withValues(alpha: 0.06), blurRadius: 18, offset: const Offset(0, 6)),
                       ],
                     ),
                     child: Stack(
@@ -207,7 +207,7 @@ class _FramingOverlay extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: MirrorColors.ink.withOpacity(0.22), width: 1.2),
+                        border: Border.all(color: MirrorColors.ink.withValues(alpha: 0.22), width: 1.2),
                       ),
                       child: const ClipRRect(
                         borderRadius: BorderRadius.all(Radius.circular(13)),
@@ -252,7 +252,7 @@ class _ZoomButton extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: MirrorColors.ink.withOpacity(0.22), width: 1.2),
+              border: Border.all(color: MirrorColors.ink.withValues(alpha: 0.22), width: 1.2),
             ),
             child: Center(
               child: Text(vm.zoomLabel, style: MirrorText.metaMono(MirrorColors.inkBody)),
@@ -284,7 +284,7 @@ class _ShutterButtonState extends State<_ShutterButton> {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        splashColor: MirrorColors.terracotta.withOpacity(0.18),
+        splashColor: MirrorColors.terracotta.withValues(alpha: 0.18),
         onTapDown: (_) => setState(() => _pressed = true),
         onTapCancel: () => setState(() => _pressed = false),
         onTapUp: (_) => setState(() => _pressed = false),
@@ -298,10 +298,10 @@ class _ShutterButtonState extends State<_ShutterButton> {
             height: 82,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: MirrorColors.paper.withOpacity(0.55),
-              border: Border.all(color: Colors.white.withOpacity(0.85), width: 4),
+              color: MirrorColors.paper.withValues(alpha: 0.55),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 4),
               boxShadow: [
-                BoxShadow(color: MirrorColors.ink.withOpacity(0.14), blurRadius: 20, offset: const Offset(0, 8)),
+                BoxShadow(color: MirrorColors.ink.withValues(alpha: 0.14), blurRadius: 20, offset: const Offset(0, 8)),
               ],
             ),
             child: Center(
@@ -312,7 +312,7 @@ class _ShutterButtonState extends State<_ShutterButton> {
                   shape: BoxShape.circle,
                   color: MirrorColors.terracottaButton,
                   boxShadow: [
-                    BoxShadow(color: MirrorColors.terracotta.withOpacity(0.4), blurRadius: 14, offset: const Offset(0, 4)),
+                    BoxShadow(color: MirrorColors.terracotta.withValues(alpha: 0.4), blurRadius: 14, offset: const Offset(0, 4)),
                   ],
                 ),
               ),
@@ -336,7 +336,7 @@ class _AnalyzingOverlay extends StatelessWidget {
         // Full-bleed light glass scrim over the frame.
         BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(color: MirrorColors.paper.withOpacity(0.45)),
+          child: Container(color: MirrorColors.paper.withValues(alpha: 0.45)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),

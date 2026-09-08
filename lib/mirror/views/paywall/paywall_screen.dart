@@ -96,7 +96,7 @@ class PaywallScreen extends StatelessWidget {
                         child: InkWell(
                           onTap: () => vm.selectPlan(p.key),
                           borderRadius: BorderRadius.circular(16),
-                          splashColor: MirrorColors.ink.withOpacity(0.08),
+                          splashColor: MirrorColors.ink.withValues(alpha: 0.08),
                           child: Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(16),

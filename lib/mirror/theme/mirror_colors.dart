@@ -21,17 +21,17 @@ class MirrorColors {
   static const Color stripeDarkA = Color(0xFF232019);
   static const Color stripeDarkB = Color(0xFF1A1813);
 
-  static Color inkAlpha(double opacity) => ink.withOpacity(opacity);
-  static Color paperAlpha(double opacity) => paper.withOpacity(opacity);
-  static Color terracottaAlpha(double opacity) => terracotta.withOpacity(opacity);
+  static Color inkAlpha(double opacity) => ink.withValues(alpha: opacity);
+  static Color paperAlpha(double opacity) => paper.withValues(alpha: opacity);
+  static Color terracottaAlpha(double opacity) => terracotta.withValues(alpha: opacity);
 
   // Common pre-mixed values seen repeatedly in the spec.
-  static Color get inkFaint => ink.withOpacity(0.05);
-  static Color get inkMuted => ink.withOpacity(0.62);
-  static Color get inkBody => ink.withOpacity(0.72);
-  static Color get inkSoft => ink.withOpacity(0.75);
-  static Color get inkBorder => ink.withOpacity(0.16);
-  static Color get inkTrack => ink.withOpacity(0.09);
-  static Color get paperMuted => paper.withOpacity(0.82);
-  static Color get paperSoft => paper.withOpacity(0.85);
+  static Color get inkFaint => ink.withValues(alpha: 0.05);
+  static Color get inkMuted => ink.withValues(alpha: 0.62);
+  static Color get inkBody => ink.withValues(alpha: 0.72);
+  static Color get inkSoft => ink.withValues(alpha: 0.75);
+  static Color get inkBorder => ink.withValues(alpha: 0.16);
+  static Color get inkTrack => ink.withValues(alpha: 0.09);
+  static Color get paperMuted => paper.withValues(alpha: 0.82);
+  static Color get paperSoft => paper.withValues(alpha: 0.85);
 }

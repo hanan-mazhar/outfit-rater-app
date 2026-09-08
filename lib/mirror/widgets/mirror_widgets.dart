@@ -94,9 +94,9 @@ class _MirrorPrimaryButtonState extends State<MirrorPrimaryButton> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: MirrorColors.terracottaButton,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor: MirrorColors.terracottaButton.withOpacity(0.4),
+                disabledBackgroundColor: MirrorColors.terracottaButton.withValues(alpha: 0.4),
                 elevation: _pressed ? 3 : 10,
-                shadowColor: MirrorColors.terracotta.withOpacity(0.5),
+                shadowColor: MirrorColors.terracotta.withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
               child: Text(widget.label, style: MirrorText.button(Colors.white)),
@@ -126,7 +126,7 @@ class MirrorPaperButton extends StatelessWidget {
           backgroundColor: MirrorColors.paper,
           foregroundColor: MirrorColors.ink,
           elevation: 4,
-          shadowColor: MirrorColors.ink.withOpacity(0.35),
+          shadowColor: MirrorColors.ink.withValues(alpha: 0.35),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         ),
         child: Text(label, style: MirrorText.buttonSmall(MirrorColors.ink)),
@@ -166,9 +166,9 @@ class _MirrorPillState extends State<MirrorPill> {
     final Color fg;
     BoxBorder? border;
     if (widget.outlineOnDark) {
-      bg = widget.selected ? MirrorColors.terracotta : MirrorColors.darkBg.withOpacity(0.5);
-      fg = widget.selected ? Colors.white : MirrorColors.paper.withOpacity(0.85);
-      border = Border.all(color: MirrorColors.paper.withOpacity(0.18));
+      bg = widget.selected ? MirrorColors.terracotta : MirrorColors.darkBg.withValues(alpha: 0.5);
+      fg = widget.selected ? Colors.white : MirrorColors.paper.withValues(alpha: 0.85);
+      border = Border.all(color: MirrorColors.paper.withValues(alpha: 0.18));
     } else {
       bg = widget.selected ? MirrorColors.ink : MirrorColors.paper;
       fg = widget.selected ? MirrorColors.paper : MirrorColors.inkSoft;
@@ -178,10 +178,10 @@ class _MirrorPillState extends State<MirrorPill> {
     final shadowColor = widget.selected ? MirrorColors.terracotta : MirrorColors.ink;
     final List<BoxShadow> shadows = widget.selected
         ? [
-            BoxShadow(color: shadowColor.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
+            BoxShadow(color: shadowColor.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 3)),
           ]
         : [
-            BoxShadow(color: shadowColor.withOpacity(0.10), blurRadius: 8, offset: const Offset(0, 3)),
+            BoxShadow(color: shadowColor.withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 3)),
           ];
 
     return Material(
@@ -193,8 +193,8 @@ class _MirrorPillState extends State<MirrorPill> {
           setState(() => _pressed = v);
         },
         borderRadius: BorderRadius.circular(99),
-        splashColor: (widget.outlineOnDark ? MirrorColors.paper : MirrorColors.ink).withOpacity(0.12),
-        highlightColor: (widget.outlineOnDark ? MirrorColors.paper : MirrorColors.ink).withOpacity(0.06),
+        splashColor: (widget.outlineOnDark ? MirrorColors.paper : MirrorColors.ink).withValues(alpha: 0.12),
+        highlightColor: (widget.outlineOnDark ? MirrorColors.paper : MirrorColors.ink).withValues(alpha: 0.06),
         child: AnimatedScale(
           scale: _pressed ? 0.94 : 1.0,
           duration: const Duration(milliseconds: 120),
@@ -247,8 +247,8 @@ class MirrorSegmentedControl extends StatelessWidget {
               child: InkWell(
                 onTap: () => onSelect(o),
                 borderRadius: BorderRadius.circular(9),
-                splashColor: MirrorColors.ink.withOpacity(0.1),
-                highlightColor: MirrorColors.ink.withOpacity(0.05),
+                splashColor: MirrorColors.ink.withValues(alpha: 0.1),
+                highlightColor: MirrorColors.ink.withValues(alpha: 0.05),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   padding: EdgeInsets.symmetric(vertical: compact ? 9 : 11),

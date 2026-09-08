@@ -269,10 +269,10 @@ class _DarkGlassPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(99),
-        splashColor: MirrorColors.paper.withOpacity(0.18),
+        splashColor: MirrorColors.paper.withValues(alpha: 0.18),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-          decoration: BoxDecoration(color: MirrorColors.darkBg.withOpacity(0.55), borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(color: MirrorColors.darkBg.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(99)),
           child: Text(text, style: MirrorText.labelMedium(MirrorColors.paper)),
         ),
       ),

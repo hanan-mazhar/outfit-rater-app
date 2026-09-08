@@ -133,7 +133,7 @@ class HistoryScreen extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: MirrorColors.ink.withOpacity(0.86),
+                                  color: MirrorColors.ink.withValues(alpha: 0.86),
                                   borderRadius: BorderRadius.circular(7),
                                 ),
                                 child: Text(h.score, style: MirrorText.labelSmall(MirrorColors.paper)),

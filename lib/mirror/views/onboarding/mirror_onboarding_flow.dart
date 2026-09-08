@@ -97,17 +97,17 @@ class _HeroCarouselState extends State<_HeroCarousel> {
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: MirrorColors.ink.withOpacity(0.08), width: 1),
+        border: Border.all(color: MirrorColors.ink.withValues(alpha: 0.08), width: 1),
         boxShadow: [
           // Tight, dark contact shadow — reads as "lifted" close to the card.
           BoxShadow(
-            color: MirrorColors.ink.withOpacity(0.26),
+            color: MirrorColors.ink.withValues(alpha: 0.26),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
           // Wide, soft ambient shadow — the actual elevation.
           BoxShadow(
-            color: MirrorColors.ink.withOpacity(0.18),
+            color: MirrorColors.ink.withValues(alpha: 0.18),
             blurRadius: 44,
             offset: const Offset(0, 22),
           ),
@@ -158,7 +158,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                   key: ValueKey(_page),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                    color: MirrorColors.darkBg.withOpacity(0.55),
+                    color: MirrorColors.darkBg.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(_captions[_page], style: MirrorText.labelMedium(MirrorColors.paper)),
@@ -199,7 +199,7 @@ class _CarouselDots extends StatelessWidget {
           width: active ? 18 : 6,
           height: 6,
           decoration: BoxDecoration(
-            color: active ? MirrorColors.paper : MirrorColors.paper.withOpacity(0.4),
+            color: active ? MirrorColors.paper : MirrorColors.paper.withValues(alpha: 0.4),
             borderRadius: BorderRadius.circular(99),
           ),
         );
@@ -421,7 +421,7 @@ class _StepFitPreference extends StatelessWidget {
                                   child: Container(
                                     width: 58,
                                     height: 2.4,
-                                    color: MirrorColors.ink.withOpacity(0.7),
+                                    color: MirrorColors.ink.withValues(alpha: 0.7),
                                   ),
                                 ),
                               ),
@@ -639,7 +639,7 @@ class _CornerMarksPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const len = 14.0;
     final paint = Paint()
-      ..color = MirrorColors.ink.withOpacity(0.55)
+      ..color = MirrorColors.ink.withValues(alpha: 0.55)
       ..strokeWidth = 1.6
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
