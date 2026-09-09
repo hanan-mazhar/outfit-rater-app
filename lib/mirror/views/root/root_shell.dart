@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../theme/mirror_colors.dart';
 import '../../theme/mirror_text_styles.dart';
-import '../capture/capture_screen.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_screen.dart';
@@ -48,9 +47,7 @@ class _RootShellState extends State<RootShell> {
       // pushing during initState/build has no Navigator to push onto yet.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CaptureScreen()),
-        );
+        openCaptureOrGate(context);
       });
     }
   }

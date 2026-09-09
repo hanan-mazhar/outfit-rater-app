@@ -7,6 +7,7 @@ class StyleProfile {
   List<String> preferredColors;
   List<String> preferredOccasions;
   List<String> preferredSilhouettes;
+  List<String> focusAreas; // e.g. 'Color coordination', 'Fit & proportion'
 
   StyleProfile({
     this.gender = '',
@@ -14,9 +15,11 @@ class StyleProfile {
     List<String>? preferredColors,
     List<String>? preferredOccasions,
     List<String>? preferredSilhouettes,
+    List<String>? focusAreas,
   })  : preferredColors = preferredColors ?? [],
         preferredOccasions = preferredOccasions ?? [],
-        preferredSilhouettes = preferredSilhouettes ?? [];
+        preferredSilhouettes = preferredSilhouettes ?? [],
+        focusAreas = focusAreas ?? [];
 
   factory StyleProfile.fromJson(Map<String, dynamic> json) => StyleProfile(
         gender: json['gender'] as String? ?? '',
@@ -24,6 +27,7 @@ class StyleProfile {
         preferredColors: List<String>.from(json['preferredColors'] as List? ?? []),
         preferredOccasions: List<String>.from(json['preferredOccasions'] as List? ?? []),
         preferredSilhouettes: List<String>.from(json['preferredSilhouettes'] as List? ?? []),
+        focusAreas: List<String>.from(json['focusAreas'] as List? ?? []),
       );
 
   /// Onboarding only asks gender + primary style before letting the user
@@ -36,5 +40,6 @@ class StyleProfile {
         'preferredColors': preferredColors,
         'preferredOccasions': preferredOccasions,
         'preferredSilhouettes': preferredSilhouettes,
+        'focusAreas': focusAreas,
       };
 }

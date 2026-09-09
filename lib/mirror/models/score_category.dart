@@ -18,12 +18,3 @@ class ScoreCategory {
 
   String get scoreLabel => score.toStringAsFixed(1);
 }
-
-/// The fixed four-category breakdown used throughout (matches the spec's
-/// hardcoded demo values for the sample olive/ecru outfit).
-const List<ScoreCategory> kDemoCategories = [
-  ScoreCategory(name: 'Fit', score: 9.0, note: 'Shoulder seam lands true; top block reads intentional.'),
-  ScoreCategory(name: 'Color', score: 8.6, note: 'Olive and ecru sit two steps apart — quiet harmony.'),
-  ScoreCategory(name: 'Occasion', score: 7.4, note: 'Slightly under-dressed if this is a client day.'),
-  ScoreCategory(name: 'Proportion', score: 6.9, note: 'Hem break is eating about an inch of leg.'),
-];

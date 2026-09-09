@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Mirror needs camera access to take a photo of your outfit for rating.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Mirror needs photo library access so you can pick an outfit photo to rate.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

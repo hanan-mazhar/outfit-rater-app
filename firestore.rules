@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Every document lives under users/{uid}, and a signed-in user may only
+// ever touch their own subtree. Nothing is world-readable: outfit ratings
+// are personal, so there is no public collection at all.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      match /{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+  }
+}

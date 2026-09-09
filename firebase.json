@@ -1,0 +1,29 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "mirror-ai-56039",
+          "appId": "1:119033919523:android:a744ca7f0383585365d996",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "mirror-ai-56039",
+          "configurations": {
+            "android": "1:119033919523:android:a744ca7f0383585365d996",
+            "ios": "1:119033919523:ios:3d4e7c034fa1731e65d996",
+            "macos": "1:119033919523:ios:3d4e7c034fa1731e65d996",
+            "web": "1:119033919523:web:ab5f5a64685e7df265d996",
+            "windows": "1:119033919523:web:7d84ac4eb495489265d996"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

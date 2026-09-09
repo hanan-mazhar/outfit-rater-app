@@ -1,12 +1,32 @@
 import 'package:flutter/material.dart';
 
+const List<String> kGenderOptions = ['Male', 'Female'];
+
+const List<String> kStylePersonalities = [
+  'Casual',
+  'Formal',
+  'Street',
+  'Classic',
+  'Minimal',
+  'Business',
+  'Athletic',
+  'Bohemian',
+  'Preppy',
+  'Edgy',
+];
+
+// Matches what Mirror's AI actually scores/discusses per photo (see
+// OutfitAnalysis's styleMatch/colorHarmony/fitAndProportion/overallImpact,
+// and the layering/accessories/footwear the Gemini prompt already
+// evaluates) — occasion is its own picker at capture time, so it isn't
+// duplicated here.
 const List<String> kAllGoals = [
-  'Look put together',
-  'Dress for work',
-  'Wear what I own more',
-  'Find my colours',
-  'Date-night confidence',
-  'Fewer bad-outfit days',
+  'Style consistency',
+  'Color coordination',
+  'Fit & proportion',
+  'Overall polish',
+  'Layering',
+  'Accessories & footwear',
 ];
 
 const Map<String, String> kFitNotes = {
@@ -15,13 +35,16 @@ const Map<String, String> kFitNotes = {
   'Tailored': "I'll hold a sharper line on shoulder, waist and hem — close fit is the goal.",
 };
 
-/// Drives the 4-step onboarding stepper (promise → goals → fit preference
-/// → summary/handoff). Mirrors the original design's `state` object.
+/// Drives the 5-step onboarding stepper (promise → gender → goals → fit
+/// preference/style personality → summary/handoff). Mirrors the original
+/// design's `state` object, extended with the gender/style personality
+/// picked here so real Gemini requests can actually be personalized.
 class MirrorOnboardingViewModel extends ChangeNotifier {
-  int step = 0; // 0..3
-  final Set<String> goals = {'Look put together', 'Wear what I own more'};
+  int step = 0; // 0..4
+  String gender = '';
+  final Set<String> goals = {'Overall polish', 'Fit & proportion'};
   String fitPref = 'Relaxed';
-  bool dailyNudge = true;
+  String primaryStyle = 'Casual';
 
   /// Step to snap back to once an in-progress edit (launched from the
   /// summary screen's "Edit" links) is saved. Null during the normal
@@ -36,23 +59,28 @@ class MirrorOnboardingViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (step < 3) {
+    if (step < 4) {
       step++;
       notifyListeners();
     }
   }
 
-  void toGoals() {
-    step = 1;
-    notifyListeners();
-  }
-
   /// Jumps back to an earlier step to edit that choice (used by the
   /// summary screen's "Edit" links). [next] returns here once saved.
   void editStep(int value) {
-    if (value < 0 || value > 3) return;
+    if (value < 0 || value > 4) return;
     _editReturnStep = step;
     step = value;
+    notifyListeners();
+  }
+
+  void setGender(String value) {
+    gender = value;
+    notifyListeners();
+  }
+
+  void setPrimaryStyle(String value) {
+    primaryStyle = value;
     notifyListeners();
   }
 
@@ -67,11 +95,6 @@ class MirrorOnboardingViewModel extends ChangeNotifier {
 
   void setFitPref(String value) {
     fitPref = value;
-    notifyListeners();
-  }
-
-  void toggleNudge() {
-    dailyNudge = !dailyNudge;
     notifyListeners();
   }
 

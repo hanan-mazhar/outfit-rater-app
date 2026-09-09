@@ -41,6 +41,10 @@ dependencies:
   # Capture Screen (Camera & Image Handling)
   camera: ^0.11.0+2
   image_picker: ^1.1.2
+  photo_manager: ^3.0.0
+
+  # AI Analysis (Gemini)
+  google_generative_ai: ^0.4.6
 
   # Paywall & In-App Purchases
   purchases_flutter: ^8.0.0 # RevenueCat (یا in_app_purchase: ^3.2.0)
@@ -48,10 +52,21 @@ dependencies:
   # Local Storage (History & Onboarding Status کے لیے)
   shared_preferences: ^2.3.2
 
+  # Daily Nudge (Local Notifications)
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.4
+  flutter_timezone: ^5.0.0
+
   # UI Effects & Glassmorphism (Dark theme / modern UI کے لیے)
   flutter_animate: ^4.5.0
   curved_navigation_bar: ^1.0.3
   glassmorphism: ^3.0.0
+
+  # Firebase (cloud storage of saved fits / profile)
+  firebase_core: ^4.14.0
+  cloud_firestore: ^6.9.0
+  firebase_auth: ^6.6.1
+  http: ^1.6.0
 
 
 dev_dependencies:

@@ -1,11 +1,15 @@
 import 'dart:ui';
 
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../auth/auth_gate_viewmodel.dart';
+import '../../models/archive_item.dart';
 import '../../theme/mirror_colors.dart';
 import '../../theme/mirror_text_styles.dart';
 import '../../viewmodels/capture_viewmodel.dart';
+import '../../viewmodels/history_viewmodel.dart';
 import '../../widgets/mirror_widgets.dart';
 import '../verdict/verdict_screen.dart';
 
@@ -15,27 +19,81 @@ import '../verdict/verdict_screen.dart';
 ///
 /// Restyled to a light, iOS 26 "Liquid Glass" treatment: every control
 /// sits on a frosted, translucent surface (blur + soft border + gentle
-/// shadow) instead of the old flat dark scrim. Behaviour/logic unchanged.
-class CaptureScreen extends StatelessWidget {
+/// shadow) instead of the old flat dark scrim.
+///
+/// A `StatefulWidget` (rather than the original `StatelessWidget`) so the
+/// live camera feed can be opened once in [initState] and properly paused
+/// on `didChangeAppLifecycleState` — a backgrounded app holding an open
+/// `CameraController` throws on resume otherwise.
+class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key});
 
   @override
+  State<CaptureScreen> createState() => _CaptureScreenState();
+}
+
+class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserver {
+  final CaptureViewModel _vm = CaptureViewModel();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _vm.initCamera();
+    _vm.loadStyleProfile();
+    _vm.loadLatestGalleryThumbnail();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+        _vm.disposeCamera();
+      case AppLifecycleState.resumed:
+        _vm.initCamera();
+        _vm.loadLatestGalleryThumbnail();
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+        break;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _vm.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => CaptureViewModel(),
+    return ChangeNotifierProvider.value(
+      value: _vm,
       child: Scaffold(
         backgroundColor: MirrorColors.paper,
         body: Consumer<CaptureViewModel>(
           builder: (context, vm, _) {
+            if (vm.error != null) {
+              final message = vm.error!;
+              vm.clearError();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+              });
+            }
             return Stack(
               fit: StackFit.expand,
               children: [
-                // Backdrop — the same camera-feed image shown sharp inside
-                // the frame, blurred out and stretched full-bleed, instead
-                // of a flat paper fill.
+                // Backdrop — the live camera feed shown sharp inside the
+                // frame, blurred out and stretched full-bleed, instead of
+                // a flat paper fill. Visible continuously, whether or not
+                // a shot has been taken yet.
                 ImageFiltered(
                   imageFilter: ImageFilter.blur(sigmaX: 32, sigmaY: 32),
-                  child: const StripedPlaceholder(dark: false),
+                  child: vm.cameraReady
+                      ? _CameraFeedCover(controller: vm.cameraController!)
+                      : const StripedPlaceholder(dark: false),
                 ),
                 // Light wash so the glass controls on top stay legible.
                 Container(color: MirrorColors.paper.withValues(alpha: 0.35)),
@@ -45,23 +103,39 @@ class CaptureScreen extends StatelessWidget {
                     // Bound to this Consumer's own context, which stays
                     // mounted for the whole screen — not the framing
                     // overlay's context, which unmounts the instant
-                    // vm.shoot() flips the phase to `analyzing`.
+                    // capture flips the phase to `analyzing`.
                     onCaptured: () {
+                      // The analysis just finished — this is the moment a
+                      // "rating" actually happened, so it's what counts
+                      // against the free limit (not opening the camera,
+                      // not saving to the closet afterwards).
+                      context.read<AuthGateViewModel>().recordRatingCompleted();
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => VerdictScreen(
                             occasion: vm.occasion,
+                            analysis: vm.analysis!,
+                            imageFile: vm.outfitImage,
                             // Retake: back to this same capture session,
                             // reset so the framing overlay shows again.
                             onRetake: () {
                               Navigator.of(context).pop();
                               vm.reset();
                             },
-                            // Save to closet: the rating is done — exit
-                            // the whole capture flow and land back on
-                            // whichever tab launched it (Home, on first
-                            // run or any later day).
-                            onDone: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                            // Save to closet: the rating is done — record
+                            // it in history (so it shows up in "Your Fits")
+                            // then exit the capture flow back to whichever
+                            // tab launched it.
+                            onDone: () {
+                              context.read<HistoryViewModel>().addItem(ArchiveItem(
+                                    id: DateTime.now().microsecondsSinceEpoch.toString(),
+                                    outfitImagePath: vm.outfitImage!.path,
+                                    analysis: vm.analysis!,
+                                    occasion: vm.occasion,
+                                    date: DateTime.now(),
+                                  ));
+                              Navigator.of(context).popUntil((r) => r.isFirst);
+                            },
                           ),
                         ),
                       );
@@ -72,6 +146,31 @@ class CaptureScreen extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Cover-fits a live [CameraController]'s feed into whatever space it's
+/// given — `previewSize` comes back in the sensor's native (landscape)
+/// orientation, so width/height are swapped before the `BoxFit.cover`.
+/// The same controller can safely back more than one of these at once
+/// (e.g. a blurred backdrop copy and a sharp framed copy) since each is
+/// just a texture read, not a second camera session.
+class _CameraFeedCover extends StatelessWidget {
+  final CameraController controller;
+  const _CameraFeedCover({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final previewSize = controller.value.previewSize;
+    if (previewSize == null) return const StripedPlaceholder(dark: false);
+    return FittedBox(
+      fit: BoxFit.cover,
+      child: SizedBox(
+        width: previewSize.height,
+        height: previewSize.width,
+        child: CameraPreview(controller),
       ),
     );
   }
@@ -161,10 +260,25 @@ class _FramingOverlay extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        const StripedPlaceholder(dark: false),
-                        Center(
-                          child: Text('camera feed', style: MirrorText.metaMono(MirrorColors.inkAlpha(0.42))),
-                        ),
+                        if (vm.cameraReady)
+                          _CameraFeedCover(controller: vm.cameraController!)
+                        else
+                          const StripedPlaceholder(dark: false),
+                        if (vm.cameraError != null)
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Center(
+                              child: Text(
+                                vm.cameraError!,
+                                textAlign: TextAlign.center,
+                                style: MirrorText.bodyMedium(MirrorColors.inkBody),
+                              ),
+                            ),
+                          )
+                        else if (!vm.cameraReady)
+                          Center(
+                            child: Text('camera feed', style: MirrorText.metaMono(MirrorColors.inkAlpha(0.42))),
+                          ),
                       ],
                     ),
                   ),
@@ -180,17 +294,24 @@ class _FramingOverlay extends StatelessWidget {
               opacity: 0.5,
               child: Padding(
                 padding: const EdgeInsets.all(6),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: kOccasions
-                      .map((o) => MirrorPill(
-                            label: o,
-                            selected: vm.occasion == o,
-                            onTap: () => vm.selectOccasion(o),
-                          ))
-                      .toList(),
+                // Scrollable rather than wrapping — there are enough
+                // occasions now that a multi-row Wrap would balloon the
+                // bar's height and crowd the frame above it.
+                child: SizedBox(
+                  height: 44,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: kOccasions.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (context, i) {
+                      final o = kOccasions[i];
+                      return MirrorPill(
+                        label: o,
+                        selected: vm.occasion == o,
+                        onTap: () => vm.selectOccasion(o),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -201,23 +322,32 @@ class _FramingOverlay extends StatelessWidget {
               children: [
                 _Glass(
                   borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: MirrorColors.ink.withValues(alpha: 0.22), width: 1.2),
-                      ),
-                      child: const ClipRRect(
-                        borderRadius: BorderRadius.all(Radius.circular(13)),
-                        child: StripedPlaceholder(dark: false, child: SizedBox.expand()),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => vm.captureFromGallery(onCaptured),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: MirrorColors.ink.withValues(alpha: 0.22), width: 1.2),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.all(Radius.circular(13)),
+                            child: vm.latestGalleryThumbnail != null
+                                ? Image.file(vm.latestGalleryThumbnail!, fit: BoxFit.cover)
+                                : const StripedPlaceholder(dark: false, child: SizedBox.expand()),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
                 _ShutterButton(
-                  onTap: () => vm.shoot(onCaptured),
+                  onTap: () => vm.captureFromCamera(onCaptured),
                 ),
                 _ZoomButton(vm: vm),
               ],

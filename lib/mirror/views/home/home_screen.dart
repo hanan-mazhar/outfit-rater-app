@@ -1,10 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../auth/auth_gate_viewmodel.dart';
+import '../../models/archive_item.dart';
 import '../../theme/mirror_colors.dart';
 import '../../theme/mirror_text_styles.dart';
 import '../../viewmodels/history_viewmodel.dart';
+import '../../widgets/fit_thumbnail.dart';
 import '../../widgets/mirror_widgets.dart';
+import '../auth/auth_screen.dart';
 import '../capture/capture_screen.dart';
+
+/// Shared by every entry point into the capture flow (this CTA, and
+/// RootShell's onboarding hand-off): once a signed-out user has used up
+/// their free ratings, redirect to sign-up instead of the camera.
+void openCaptureOrGate(BuildContext context) {
+  final gate = context.read<AuthGateViewModel>();
+  if (gate.hasReachedFreeLimit) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AuthScreen(
+          gatedReason:
+              "You've used your ${AuthGateViewModel.freeRatingsLimit} free ratings — create an account to keep going.",
+        ),
+      ),
+    );
+    return;
+  }
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CaptureScreen()));
+}
 
 /// Tab 1 — the app's landing screen on every open after onboarding.
 /// Its one job is getting the user into the capture flow; everything
@@ -19,7 +43,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final last = kDemoHistory.first;
+    final savedItems = context.watch<HistoryViewModel>().savedItems;
+    final last = savedItems.isEmpty ? null : savedItems.first;
     return Scaffold(
       backgroundColor: MirrorColors.paper,
       body: SafeArea(
@@ -47,7 +72,9 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              _LastFitCard(entry: last, onTap: onViewHistory),
+              last == null
+                  ? _EmptyLastFitCard(onTap: onViewHistory)
+                  : _LastFitCard(item: last, onTap: onViewHistory),
             ],
           ),
         ),
@@ -95,9 +122,7 @@ class _CaptureCta extends StatelessWidget {
           const SizedBox(height: 18),
           MirrorPaperButton(
             label: 'Open camera',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CaptureScreen()),
-            ),
+            onPressed: () => openCaptureOrGate(context),
           ),
         ],
       ),
@@ -105,10 +130,12 @@ class _CaptureCta extends StatelessWidget {
   }
 }
 
+const List<String> _kWeekdayAbbrev = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
 class _LastFitCard extends StatelessWidget {
-  final HistoryEntry entry;
+  final ArchiveItem item;
   final VoidCallback? onTap;
-  const _LastFitCard({required this.entry, this.onTap});
+  const _LastFitCard({required this.item, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -125,21 +152,51 @@ class _LastFitCard extends StatelessWidget {
               SizedBox(
                 width: 56,
                 height: 56,
-                child: StripedPlaceholder(borderRadius: BorderRadius.circular(12)),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: FitThumbnail(item: item),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${entry.score} out of 10', style: MirrorText.valueMedium(MirrorColors.ink)),
+                    Text(
+                      '${item.analysis.scoreOutOf10.toStringAsFixed(1)} out of 10',
+                      style: MirrorText.valueMedium(MirrorColors.ink),
+                    ),
                     const SizedBox(height: 3),
-                    Text(entry.day, style: MirrorText.bodySmall(MirrorColors.inkSoft)),
+                    Text(_kWeekdayAbbrev[item.date.weekday - 1], style: MirrorText.bodySmall(MirrorColors.inkSoft)),
                   ],
                 ),
               ),
               Text('\u203a', style: MirrorText.body(MirrorColors.inkAlpha(0.35))),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyLastFitCard extends StatelessWidget {
+  final VoidCallback? onTap;
+  const _EmptyLastFitCard({this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: MirrorColors.inkFaint, borderRadius: BorderRadius.circular(18)),
+          child: Text(
+            'Nothing rated yet \u2014 your first fit will show up here.',
+            style: MirrorText.bodySmall(MirrorColors.inkSoft),
           ),
         ),
       ),

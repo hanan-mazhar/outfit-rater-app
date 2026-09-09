@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../auth/auth_gate_viewmodel.dart';
 import '../../theme/mirror_colors.dart';
 import '../../theme/mirror_text_styles.dart';
 import '../../viewmodels/paywall_viewmodel.dart';
@@ -58,8 +59,8 @@ class PaywallScreen extends StatelessWidget {
                           SizedBox(
                             width: 290,
                             child: Text(
-                              "You've used 3 of 3 free ratings. Pro rates every fit, remembers what works, and tells you "
-                              'what to change.',
+                              "You've used ${AuthGateViewModel.freeRatingsLimit} of ${AuthGateViewModel.freeRatingsLimit} "
+                              'free ratings. Pro rates every fit, remembers what works, and tells you what to change.',
                               style: MirrorText.body(MirrorColors.inkSoft),
                             ),
                           ),

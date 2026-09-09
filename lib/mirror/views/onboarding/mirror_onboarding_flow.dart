@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../auth/auth_gate_viewmodel.dart';
+import '../../models/style_profile.dart';
+import '../../services/camera_service.dart';
+import '../../services/style_profile_service.dart';
 import '../../theme/mirror_colors.dart';
 import '../../theme/mirror_text_styles.dart';
 import '../../viewmodels/mirror_onboarding_viewmodel.dart';
+import '../../viewmodels/notification_prefs_viewmodel.dart';
 import '../../widgets/mirror_widgets.dart';
 import '../root/root_shell.dart';
 
@@ -49,8 +56,9 @@ class MirrorOnboardingFlow extends StatelessWidget {
                         key: ValueKey(vm.step),
                         child: switch (vm.step) {
                           0 => const _StepPromise(),
-                          1 => const _StepGoals(),
-                          2 => const _StepFitPreference(),
+                          1 => const _StepGender(),
+                          2 => const _StepGoals(),
+                          3 => const _StepFitPreference(),
                           _ => const _StepSummary(),
                         },
                       ),
@@ -77,6 +85,7 @@ class _HeroCarousel extends StatefulWidget {
 class _HeroCarouselState extends State<_HeroCarousel> {
   final PageController _controller = PageController();
   int _page = 0;
+  Timer? _autoPlayTimer;
 
   static const List<String> _images = [
     'assets/images/onboarding_hero.png',
@@ -86,7 +95,18 @@ class _HeroCarouselState extends State<_HeroCarousel> {
   static const List<String> _captions = ['getting ready', 'before', 'after'];
 
   @override
+  void initState() {
+    super.initState();
+    _autoPlayTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted) return;
+      final next = (_page + 1) % _images.length;
+      _controller.animateToPage(next, duration: const Duration(milliseconds: 420), curve: Curves.easeInOut);
+    });
+  }
+
+  @override
   void dispose() {
+    _autoPlayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -214,20 +234,30 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLastStep = step == 3;
+    final isLastStep = step == 4;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        MirrorStepDots(step: step, count: 4),
+        MirrorStepDots(step: step, count: 5),
         AnimatedOpacity(
           opacity: isLastStep ? 0 : 1,
           duration: const Duration(milliseconds: 200),
           child: GestureDetector(
             onTap: isLastStep
                 ? null
-                : () => Navigator.of(context).pushReplacement(
+                : () async {
+                    final vm = context.read<MirrorOnboardingViewModel>();
+                    await StyleProfileService().save(StyleProfile(
+                          gender: vm.gender,
+                          primaryStyle: vm.primaryStyle,
+                          preferredSilhouettes: [vm.fitPref],
+                          focusAreas: vm.goals.toList(),
+                        ));
+                    if (!context.mounted) return;
+                    Navigator.of(context).pushReplacement(
                       MaterialPageRoute(builder: (_) => const RootShell(autoOpenCapture: true)),
-                    ),
+                    );
+                  },
             behavior: HitTestBehavior.opaque,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -274,12 +304,54 @@ class _StepPromise extends StatelessWidget {
           const SizedBox(height: 18),
           Expanded(child: _HeroCarousel()),
           const SizedBox(height: 20),
-          MirrorPrimaryButton(label: 'Get started', onPressed: vm.toGoals),
+          MirrorPrimaryButton(label: 'Get started', onPressed: vm.next),
           const SizedBox(height: 12),
           Center(
             child: Text('3 ratings free · no account needed', style: MirrorText.bodySmall(MirrorColors.inkSoft)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ---- 2a-2 — gender (drives how Gemini phrases fit/garment feedback) ----
+class _StepGender extends StatelessWidget {
+  const _StepGender();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<MirrorOnboardingViewModel>(
+      builder: (context, vm, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(26, 18, 26, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            Text('Who are we styling?', style: MirrorText.h2(MirrorColors.ink)),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: 300,
+              child: Text(
+                "Shapes how I phrase fit and garment suggestions. You can change this later.",
+                style: MirrorText.body(MirrorColors.inkSoft),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: kGenderOptions
+                  .map((g) => MirrorPill(label: g, selected: vm.gender == g, onTap: () => vm.setGender(g)))
+                  .toList(),
+            ),
+            const Spacer(),
+            MirrorPrimaryButton(
+              label: vm.isEditing ? 'Save' : 'Continue',
+              onPressed: vm.next,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -352,6 +424,13 @@ class _StepFitPreference extends StatelessWidget {
             const SizedBox(height: 8),
             Text("Two things and I'm accurate.", style: MirrorText.h2(MirrorColors.ink)),
             const SizedBox(height: 20),
+            // Scrollable — the fit + style personality sections together
+            // are taller than one screen on smaller phones.
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
             Row(
               children: [
                 Expanded(
@@ -454,10 +533,34 @@ class _StepFitPreference extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(vm.fitNote, style: MirrorText.bodySmall(MirrorColors.inkSoft)),
-            const Spacer(),
+            const SizedBox(height: 22),
+            Text("WHAT'S YOUR STYLE?", style: MirrorText.overline(MirrorColors.inkMuted)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: kStylePersonalities
+                  .map((s) => MirrorPill(
+                        label: s,
+                        selected: vm.primaryStyle == s,
+                        onTap: () => vm.setPrimaryStyle(s),
+                      ))
+                  .toList(),
+            ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             MirrorPrimaryButton(
               label: vm.fitPrefCtaLabel,
-              onPressed: vm.next,
+              onPressed: () async {
+                // Primed here so the OS permission dialog is already
+                // resolved by the time the capture screen opens its own
+                // live feed — never blocks onboarding on the outcome.
+                await CameraService().primePermission();
+                vm.next();
+              },
             ),
             const SizedBox(height: 12),
             Center(
@@ -482,14 +585,21 @@ class _StepSummary extends StatelessWidget {
     return Consumer<MirrorOnboardingViewModel>(
       builder: (context, vm, _) {
         final rows = [
+          ('GENDER', vm.gender.isEmpty ? 'Not specified' : vm.gender, () => vm.editStep(1)),
           (
             'FOCUS',
             vm.goals.isNotEmpty ? vm.goals.join(', ') : 'Standard breakdown',
-            () => vm.editStep(1),
+            () => vm.editStep(2),
           ),
-          ('USUAL FIT', vm.fitPref, () => vm.editStep(2)),
-          ('FREE RATINGS', '3 of 3 remaining', null),
+          ('USUAL FIT', vm.fitPref, () => vm.editStep(3)),
+          ('STYLE', vm.primaryStyle, () => vm.editStep(3)),
+          (
+            'FREE RATINGS',
+            '${AuthGateViewModel.freeRatingsLimit} of ${AuthGateViewModel.freeRatingsLimit} remaining',
+            null,
+          ),
         ];
+        final nudge = context.watch<NotificationPrefsViewModel>();
         return Padding(
           padding: const EdgeInsets.fromLTRB(26, 18, 26, 24),
           child: Column(
@@ -498,6 +608,13 @@ class _StepSummary extends StatelessWidget {
               const SizedBox(height: 8),
               Text("You're set. Go stand in front of a mirror.", style: MirrorText.h2Tight(MirrorColors.ink)),
               const SizedBox(height: 22),
+              // Scrollable — five summary rows plus the nudge card no
+              // longer reliably fit above the button on shorter screens.
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Column(
@@ -546,20 +663,30 @@ class _StepSummary extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Daily nudge at 7:40am', style: MirrorText.valueMedium(MirrorColors.ink)),
-                          const SizedBox(height: 5),
-                          Text(
-                            "One reminder while you're getting dressed. Nothing else.",
-                            style: MirrorText.bodySmall(MirrorColors.inkSoft),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () async {
+                            final picked = await showTimePicker(context: context, initialTime: nudge.time);
+                            if (picked != null) nudge.setTime(picked);
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Daily nudge at ${nudge.timeLabel}', style: MirrorText.valueMedium(MirrorColors.ink)),
+                              const SizedBox(height: 5),
+                              Text(
+                                "One reminder while you're getting dressed. Tap to change the time.",
+                                style: MirrorText.bodySmall(MirrorColors.inkSoft),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                     GestureDetector(
-                      onTap: vm.toggleNudge,
+                      onTap: nudge.toggle,
                       behavior: HitTestBehavior.opaque,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
@@ -568,10 +695,10 @@ class _StepSummary extends StatelessWidget {
                         height: 30,
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: vm.dailyNudge ? MirrorColors.ink : MirrorColors.inkAlpha(0.2),
+                          color: nudge.enabled ? MirrorColors.ink : MirrorColors.inkAlpha(0.2),
                           borderRadius: BorderRadius.circular(99),
                         ),
-                        alignment: vm.dailyNudge ? Alignment.centerRight : Alignment.centerLeft,
+                        alignment: nudge.enabled ? Alignment.centerRight : Alignment.centerLeft,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           curve: Curves.easeOut,
@@ -584,16 +711,29 @@ class _StepSummary extends StatelessWidget {
                   ],
                 ),
               ),
-              const Spacer(),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Center(
                 child: Text('3 FREE RATINGS READY', style: MirrorText.overline(MirrorColors.inkMuted)),
               ),
               const SizedBox(height: 12),
               MirrorPrimaryButton(
                 label: 'Rate my first fit',
-                onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const RootShell(autoOpenCapture: true)),
-                ),
+                onPressed: () async {
+                  await StyleProfileService().save(StyleProfile(
+                        gender: vm.gender,
+                        primaryStyle: vm.primaryStyle,
+                        preferredSilhouettes: [vm.fitPref],
+                        focusAreas: vm.goals.toList(),
+                      ));
+                  if (!context.mounted) return;
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (_) => const RootShell(autoOpenCapture: true)),
+                  );
+                },
               ),
             ],
           ),

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "119033919523",
+    "project_id": "mirror-ai-56039",
+    "storage_bucket": "mirror-ai-56039.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:119033919523:android:a744ca7f0383585365d996",
+        "android_client_info": {
+          "package_name": "com.hanan.mirror_redesign"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjUuI3QkFWTM0bWyxsvFs8jiu9t7tamqE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
